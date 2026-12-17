@@ -108,6 +108,9 @@ def apply_stack(models, df, c):
     return add_relative(c)
 
 
+GROUP_FEATS = False
+
+
 def add_relative(c):
     """Within-dialog view of the model scores: gap to the dialog's best candidate and rank."""
     c = c.copy()
@@ -117,6 +120,10 @@ def add_relative(c):
         c[col + '_gap'] = c[col] - g.transform('max')
         c[col + '_rank'] = g.rank(ascending=False, method='min')
         c[col + '_2nd'] = g.transform(lambda z: np.sort(z.values)[-2] if len(z) > 1 else -20.0)
+        if GROUP_FEATS:
+            # the label belongs to the text, not to one occurrence; boundary variants share a start position
+            c[col + '_txtmax'] = c.groupby(['d', 'text'])[col].transform('max')
+            c[col + '_varmax'] = c.groupby(['d', 'mi', 'a'])[col].transform('max') - c[col]
     return c
 
 

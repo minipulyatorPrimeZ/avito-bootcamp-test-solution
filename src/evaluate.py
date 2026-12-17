@@ -22,6 +22,7 @@ ap.add_argument('--params', default='', help='JSON with LightGBM parameter overr
 ap.add_argument('--rounds', type=int, default=0)
 ap.add_argument('--tag', default='last')
 ap.add_argument('--smooth', type=int, default=0)
+ap.add_argument('--group-feats', action='store_true')
 args = ap.parse_args()
 os.makedirs(args.work, exist_ok=True)
 seeds = tuple(range(args.seeds))
@@ -33,6 +34,7 @@ if args.rounds:
     P.NROUND = args.rounds
 if args.smooth:
     P.SMOOTH = args.smooth
+P.GROUP_FEATS = args.group_feats
 
 tr, va = P.load(args.data, 'train'), P.load(args.data, 'val')
 ctr = P.cands(tr, os.path.join(args.work, 'cand_train.pkl'))
