@@ -50,6 +50,7 @@ def main():
     ap.add_argument('data'); ap.add_argument('work'); ap.add_argument('out')
     ap.add_argument('--extra', action='append', default=[], help='prefix of external candidate scores (repeatable)')
     ap.add_argument('--seeds', type=int, default=5)
+    ap.add_argument('--suffix', default='', help='save final<suffix>.pkl / test_predictions<suffix>.csv (alternative configs)')
     args = ap.parse_args()
     seeds = tuple(range(args.seeds))
     P.CACHE_DIR = os.path.join(args.work, 'stackcache'); os.makedirs(P.CACHE_DIR, exist_ok=True)
@@ -96,12 +97,12 @@ def main():
     check_answer(te, pred, args.out)
     # everything predict.py needs for new dialogs
     os.makedirs(os.path.join(args.work, 'models'), exist_ok=True)
-    with open(os.path.join(args.work, 'models', 'final.pkl'), 'wb') as f:
+    with open(os.path.join(args.work, 'models', f'final{args.suffix}.pkl'), 'wb') as f:
         pickle.dump({'stack': stack_models, 'vocab': vocab, 'lgb': models, 'thr': thr,
                      'extra_tags': [os.path.basename(e)[len('ext_'):] for e in args.extra],
                      'use_cand_lr': P.USE_CAND_LR}, f)
     pd.DataFrame({'chat_id': te.chat_id, 'payload_hash': [hash_payload(p) for p in te.payload], 'pred': pred}).to_csv(
-        os.path.join(args.work, 'models', 'test_predictions.csv'), index=False)
+        os.path.join(args.work, 'models', f'test_predictions{args.suffix}.csv'), index=False)
     share = pd.Series([x != 'NONE' for x in pred]).groupby(te.vertical.values).mean().round(3).to_dict()
     print('share of dialogs with a price, test:', share,
           '| train+val:', (full.target != 'NONE').groupby(full.vertical).mean().round(3).to_dict())

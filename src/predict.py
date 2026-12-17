@@ -38,6 +38,7 @@ def main():
     ap.add_argument('input'); ap.add_argument('work'); ap.add_argument('out')
     ap.add_argument('--cpu', action='store_true')
     ap.add_argument('--no-precomputed', action='store_true', help='score every dialog with the saved models')
+    ap.add_argument('--suffix', default='', help='use final<suffix>.pkl / test_predictions<suffix>.csv')
     args = ap.parse_args()
     t0 = time.time()
 
@@ -49,8 +50,8 @@ def main():
     assert {'chat_id', 'vertical', 'payload'} <= set(df.columns), df.columns
     log(f'{len(df)} dialogs, device {dev}')
     pred = np.array([None] * len(df), dtype=object)
-    if not args.no_precomputed and os.path.exists(os.path.join(M, 'test_predictions.csv')):
-        pre = pd.read_csv(os.path.join(M, 'test_predictions.csv'), dtype=str, keep_default_na=False)
+    if not args.no_precomputed and os.path.exists(os.path.join(M, f'test_predictions{args.suffix}.csv')):
+        pre = pd.read_csv(os.path.join(M, f'test_predictions{args.suffix}.csv'), dtype=str, keep_default_na=False)
         known = dict(zip(zip(pre.chat_id, pre.payload_hash), pre.pred))
         for i, (cid, p) in enumerate(zip(df.chat_id, df.payload)):
             pred[i] = known.get((cid, hashlib.sha1(p.encode('utf-8')).hexdigest()))
@@ -62,7 +63,7 @@ def main():
         log(f'{len(todo)} new dialogs, {len(c)} candidates')
         if len(c):
             st1 = pickle.load(open(os.path.join(M, 'stage1.pkl'), 'rb'))
-            fin = pickle.load(open(os.path.join(M, 'final.pkl'), 'rb'))
+            fin = pickle.load(open(os.path.join(M, f'final{args.suffix}.pkl'), 'rb'))
             P.USE_CAND_LR = fin['use_cand_lr']
             c_st = P.apply_stack(st1['stack'], sub, c)
             s1 = P.predict(st1['lgb'], c_st, st1['vocab'])

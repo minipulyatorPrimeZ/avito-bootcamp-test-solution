@@ -92,12 +92,12 @@ def patch_deberta_amp():
 
 
 class Scorer(nn.Module):
-    def __init__(self, name, n_vocab, mark_ids, random_init=False):
+    def __init__(self, name, n_vocab, mark_ids, random_init=False, revision=None):
         super().__init__()
-        if random_init:  # smoke tests only
+        if random_init:  # smoke tests and loading saved scorers
             self.enc = AutoModel.from_config(AutoConfig.from_pretrained(name))
         else:
-            self.enc = AutoModel.from_pretrained(name, use_safetensors=True)
+            self.enc = AutoModel.from_pretrained(name, revision=revision, use_safetensors=True)
         if self.enc.config.model_type == 'deberta':
             patch_deberta_amp()
         if n_vocab > self.enc.get_input_embeddings().weight.shape[0]:
@@ -168,7 +168,7 @@ def train_model(args, tok, mark_ids, enc_tr, y_tr, seed, log):
     rng = np.random.RandomState(seed)
     dev = 'cuda' if torch.cuda.is_available() and not args.cpu else 'cpu'
     amp_dtype = {'bf16': torch.bfloat16, 'fp16': torch.float16, 'fp32': None}[args.amp]
-    model = Scorer(args.model, len(tok), mark_ids, args.random_init).to(dev)
+    model = Scorer(args.model, len(tok), mark_ids, args.random_init, args.revision).to(dev)
     if args.freeze_emb:  # large-vocabulary models: no Adam state for the 250k x 1024 word embedding matrix
         model.enc.get_input_embeddings().weight.requires_grad_(False)
     if args.grad_ckpt:
@@ -255,6 +255,8 @@ def main():
     ap.add_argument('--max-steps', type=int, default=0); ap.add_argument('--limit', type=int, default=0)
     ap.add_argument('--cpu', action='store_true')
     ap.add_argument('--amp', default='bf16', choices=['bf16', 'fp16', 'fp32'])
+    ap.add_argument('--revision', default=None, help='model repo revision (e.g. a safetensors conversion branch)')
+    ap.add_argument('--tok-kwargs', default='{}', help='JSON tokenizer options, e.g. {"do_lower_case": false}')
     ap.add_argument('--freeze-emb', action='store_true', help='freeze the word embedding matrix')
     ap.add_argument('--grad-ckpt', action='store_true', help='gradient checkpointing (less memory, slower)')
     ap.add_argument('--random-init', action='store_true', help='smoke test without pretrained weights')
@@ -270,7 +272,7 @@ def main():
         print(s, flush=True); logf.write(s + '\n'); logf.flush()
     log(f'== {time.strftime("%Y-%m-%d %H:%M")} {vars(args)}')
 
-    tok = AutoTokenizer.from_pretrained(args.model)
+    tok = AutoTokenizer.from_pretrained(args.model, revision=args.revision, **json.loads(args.tok_kwargs))
     new = [t for t in (L, R) if len(tok.tokenize(t)) != 1 or tok.tokenize(t) == [tok.unk_token]]
     if new:
         tok.add_tokens(new, special_tokens=True)
