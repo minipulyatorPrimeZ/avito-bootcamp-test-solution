@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Full pipeline: folder with train.csv / val.csv / test.csv  ->  answer.csv (+ saved models for src/predict.py)
 # usage: PYTHON=python bash run_all.sh DATA_DIR WORK_DIR OUT_CSV
-#        MODELS="tiny2 mbert deb" PYTHON=python bash run_all.sh ...   # lighter variant: CV 0.878 instead of 0.887, ~5 h
-# Time on RTX 3060 12 GB + 12 CPU cores, all six cross-encoders: ~10 h (stage 1 ~15 min, k-fold transformers ~7.5 h,
-# full-data refits ~2 h, evaluation + answer ~40 min).
+#        MODELS="tiny2 mbert deb" PYTHON=python bash run_all.sh ...   # lighter variant: CV 0.878 instead of 0.892, ~5 h
+# Time on RTX 3060 12 GB + 12 CPU cores, the five cross-encoders of the final model: ~11 h (stage 1 ~15 min,
+# k-fold transformers ~8.5 h, full-data refits ~2 h, evaluation + answer ~30 min).
+# mbert2 and rubert below are not in the final model (they only enter the ablation ladder, analysis/ladder.sh).
 set -euo pipefail
 DATA=${1:-data}; WORK=${2:-work}; OUT=${3:-answer.csv}
-MODELS=${MODELS:-"tiny2 mbert mbert2 deb rubert xlmr"}
+MODELS=${MODELS:-"tiny2 mbert deb xlmr rrl"}
 mkdir -p "$WORK"
 export PYTHONIOENCODING=utf-8 PYTHONUNBUFFERED=1
 PY=${PYTHON:-python}
@@ -37,6 +38,11 @@ rubert() { ce --model ai-forever/ruBert-base --revision 5d5ff77c00c76b9304231b49
 xlmr()   { ce --model FacebookAI/xlm-roberta-large --revision c23d21b0620b635a76227c604d44e43a9f0ee389 --tag xlmr \
               --prune 0.001 --epochs 3 --bs 16 --lr 1e-5 --head-lr-mult 3 --max-len 512 --freeze-emb --grad-ckpt \
               --seed 4 "$@"; }
+# ruRoberta-large: safetensors conversion (PR #5 of the model repo). Its tokenizer pads with id 0, while the config
+# says pad_token_id 1 (the id of <s>), as in pretraining - kept as is; the two marker tokens take unused rows of the
+# embedding matrix, so it is not resized
+rrl()    { ce --model ai-forever/ruRoberta-large --revision cc30a74bcda300cab3dacede42fd995094203403 --tag rrl \
+              --prune 0.001 --epochs 3 --bs 16 --lr 1e-5 --head-lr-mult 3 --max-len 512 --grad-ckpt --seed 5 "$@"; }
 for M in $MODELS; do $M; done
 
 # 3. the same transformers refit on all labelled data (only needed by src/predict.py for new dialogs)

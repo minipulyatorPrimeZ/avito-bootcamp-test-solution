@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Ablation ladder under identical conditions (deterministic, 5 LightGBM seeds, same folds): CV + holdout val per rung.
-# usage: bash ladder.sh DATA WORK rung...   rungs: base charlr tiny2 mbert deb more xlmr
+# usage: bash ladder.sh DATA WORK rung...   rungs: base charlr tiny2 mbert deb more xlmr rrl final
 set -uo pipefail
 DATA=$1; WORK=$2; shift 2
 SRC="$(cd "$(dirname "$0")/../src" && pwd)"
@@ -14,6 +14,8 @@ for R in "$@"; do
     deb)   A="--extra $WORK/ext_tiny2 --extra $WORK/ext_mbert --extra $WORK/ext_deb" ;;
     more)  A="--extra $WORK/ext_tiny2 --extra $WORK/ext_mbert --extra $WORK/ext_mbert2 --extra $WORK/ext_deb --extra $WORK/ext_rubert" ;;
     xlmr)  A="--extra $WORK/ext_tiny2 --extra $WORK/ext_mbert --extra $WORK/ext_mbert2 --extra $WORK/ext_deb --extra $WORK/ext_rubert --extra $WORK/ext_xlmr" ;;
+    rrl)   A="--extra $WORK/ext_tiny2 --extra $WORK/ext_mbert --extra $WORK/ext_mbert2 --extra $WORK/ext_deb --extra $WORK/ext_rubert --extra $WORK/ext_xlmr --extra $WORK/ext_rrl" ;;
+    final) A="--extra $WORK/ext_tiny2 --extra $WORK/ext_mbert --extra $WORK/ext_deb --extra $WORK/ext_xlmr --extra $WORK/ext_rrl" ;;
     *) echo "unknown rung $R"; continue ;;
   esac
   echo "== $R"
