@@ -1,0 +1,14 @@
+# data and everything derived from it stay outside the repository
+data/
+work/
+out/
+hf/
+*.csv
+*.zip
+*.pkl
+*.npy
+*.npz
+*.log
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
