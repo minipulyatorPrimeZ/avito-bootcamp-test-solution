@@ -56,6 +56,8 @@ if not args.skip_holdout:
     P.report('VAL (holdout)', va, pred_va)
     va.assign(pred=pred_va)[['chat_id', 'vertical', 'target', 'pred']].to_csv(
         os.path.join(args.work, f'val_pred_{args.tag}.csv'), index=False)
+    np.save(os.path.join(args.work, f'train_oof_{args.tag}.npy'), oof)  # for ensembles of stacks (ensemble_eval.py)
+    np.save(os.path.join(args.work, f'val_score_{args.tag}.npy'), sva)
 
 # ---- CV over train+val
 if args.cv:
