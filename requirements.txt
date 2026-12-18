@@ -4,6 +4,8 @@ pandas==2.3.0
 scipy==1.15.3
 scikit-learn==1.7.1
 lightgbm==4.7.0
+# README figures (analysis/figures.py)
+matplotlib==3.10.3
 # transformer cross-encoders (GPU strongly recommended; for the CUDA build of torch see pytorch.org for the index URL)
 torch==2.5.1
 transformers==5.15.1
